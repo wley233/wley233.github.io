@@ -1,907 +1,717 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" href="favicon.ico">
-    <title>Netwalk游戏</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #f5f5f5;
-            padding: 20px;
-            min-height: 100vh;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            padding-bottom: 20px;
-        }
-        
-        .header {
-            background-color: #4a6fa5;
-            color: white;
-            padding: 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .header h1 {
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 10px;
-        }
-        
-        .header .subtitle {
-            font-size: 16px;
-            opacity: 0.9;
-        }
-        
-        .game-container {
-            display: flex;
-            gap: 20px;
-            padding: 0 20px;
-            align-items: flex-start;
-        }
-        
-        .game-board {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .board {
-            display: grid;
-            gap: 2px;
-            background-color: #e0e0e0;
-            padding: 2px;
-            border-radius: 4px;
-            position: relative;
-            margin: 20px 0;
-        }
-        
-        .cell {
-            width: 40px;
-            height: 40px;
-            background-color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            position: relative;
-            transition: all 0.2s ease;
-            border-radius: 2px;
-        }
-        
-        .cell:hover {
-            background-color: #f0f0f0;
-            transform: scale(0.95);
-        }
-        
-        .cell.connected {
-            background-color: #e8f5e9;
-        }
-        
-        .cell.server {
-            background-color: #fff3e0;
-        }
-        
-        .cell.server.connected {
-            background-color: #c8e6c9;
-        }
-        
-        .pipe {
-            width: 100%;
-            height: 100%;
-            position: relative;
-            transition: transform 0.3s ease;
-        }
-        
-        .pipe-line {
-            position: absolute;
-            background-color: #4a6fa5;
-            transition: all 0.3s ease;
-        }
-        
-        .pipe-line.active {
-            background-color: #4caf50;
-            box-shadow: 0 0 4px rgba(76, 175, 80, 0.5);
-        }
-        
-        .pipe-line.vertical {
-            width: 4px;
-            height: 50%;
-            left: 50%;
-            transform: translateX(-50%);
-        }
-        
-        .pipe-line.vertical.bottom {
-            bottom: 0;
-        }
-        
-        .pipe-line.horizontal {
-            width: 50%;
-            height: 4px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-        
-        .pipe-line.horizontal.right {
-            right: 0;
-        }
-        
-        .server-icon {
-            width: 80%;
-            height: 80%;
-            background-color: #ff9800;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: bold;
-            font-size: 12px;
-            margin: auto;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-        
-        .client-icon {
-            width: 60%;
-            height: 60%;
-            background-color: #2196f3;
-            border-radius: 25%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 10px;
-            font-weight: bold;
-            margin: auto;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-        }
-        
-        .client-icon.connected {
-            background-color: #4caf50;
-        }
-        
-        .game-sidebar {
-            width: 300px;
-            background-color: #f8f9fa;
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid #e9ecef;
-        }
-        
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        
-        .btn {
-            padding: 10px 20px;
-            background-color: #4a6fa5;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s;
-            flex: 1;
-            min-width: 120px;
-        }
-        
-        .btn:hover {
-            background-color: #3a5885;
-        }
-        
-        .btn-outline {
-            background-color: transparent;
-            border: 1px solid #4a6fa5;
-            color: #4a6fa5;
-        }
-        
-        .btn-outline:hover {
-            background-color: #4a6fa5;
-            color: white;
-        }
-        
-        .level-selector {
-            margin-bottom: 20px;
-        }
-        
-        .level-selector label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #555;
-        }
-        
-        select {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 16px;
-            background-color: white;
-            cursor: pointer;
-        }
-        
-        .stats {
-            background-color: white;
-            padding: 15px;
-            border-radius: 4px;
-            margin-bottom: 20px;
-            border: 1px solid #e9ecef;
-        }
-        
-        .stat-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-        
-        .stat-item:last-child {
-            margin-bottom: 0;
-        }
-        
-        .stat-value {
-            font-weight: 600;
-            color: #4a6fa5;
-        }
-        
-        .instructions {
-            background-color: white;
-            padding: 15px;
-            border-radius: 4px;
-            font-size: 14px;
-            line-height: 1.5;
-            border: 1px solid #e9ecef;
-        }
-        
-        .instructions h3 {
-            margin-bottom: 10px;
-            color: #4a6fa5;
-        }
-        
-        .instructions ul {
-            margin-left: 20px;
-            margin-top: 10px;
-        }
-        
-        .instructions li {
-            margin-bottom: 5px;
-        }
-        
-        .message {
-            text-align: center;
-            padding: 15px;
-            margin: 20px;
-            border-radius: 4px;
-            font-size: 18px;
-            font-weight: 600;
-            display: none;
-        }
-        
-        .message.success {
-            background-color: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-            display: block;
-        }
-        
-        .message.info {
-            background-color: #d1ecf1;
-            color: #0c5460;
-            border: 1px solid #bee5eb;
-            display: block;
-        }
-        
-        @media (max-width: 768px) {
-            .game-container {
-                flex-direction: column;
-            }
-            
-            .game-sidebar {
-                width: 100%;
-            }
-            
-            .cell {
-                width: 35px;
-                height: 35px;
-            }
-            
-            .controls {
-                flex-direction: column;
-            }
-            
-            .btn {
-                width: 100%;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5f0">
+<link rel="icon" href="favicon.ico">
+<title>NetWalk · 点亮网络</title>
+<style>
+:root {
+  color-scheme:light;
+  --paper:#f6f5f0;
+  --ink:#243a36;
+  --muted:#73817a;
+  --green:#207a62;
+  --line:#e1e4dc;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+* {
+  box-sizing:border-box;
+}
+body {
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+}
+button,a {
+  -webkit-tap-highlight-color:transparent;
+}
+button {
+  font:inherit;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+button:disabled {
+  cursor:default;
+  opacity:.4;
+}
+button:focus-visible,a:focus-visible {
+  outline:3px solid #cf9a44;
+  outline-offset:4px;
+}
+header {
+  max-width:1160px;
+  margin:auto;
+  padding:25px 32px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.brand {
+  font-size:14px;
+  font-weight:750;
+  letter-spacing:2px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.brand svg {
+  width:25px;
+  height:25px;
+  color:var(--green);
+}
+header a {
+  color:var(--muted);
+  text-decoration:none;
+  font-size:13px;
+}
+header a:hover {
+  color:var(--green);
+}
+main {
+  max-width:940px;
+  margin:0 auto;
+  padding:44px 32px 25px;
+}
+.intro {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin-bottom:28px;
+}
+.eyebrow {
+  font:11px var(--mono);
+  letter-spacing:2px;
+  color:var(--green);
+  margin:0 0 12px;
+}
+h1 {
+  font-size:38px;
+  letter-spacing:-1.8px;
+  font-weight:650;
+  margin:0 0 10px;
+}
+h1 span {
+  color:var(--green);
+}
+.subtitle {
+  font-size:14px;
+  color:var(--muted);
+  line-height:1.8;
+  margin:0;
+}
+.edition {
+  font:11px var(--mono);
+  color:#8b958d;
+  letter-spacing:1px;
+  padding-bottom:6px;
+}
+.layout {
+  display:grid;
+  grid-template-columns:240px minmax(0,1fr);
+  gap:28px;
+  align-items:start;
+}
+.sidebar {
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+}
+.panel {
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:21px;
+}
+.label {
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:1.5px;
+  margin:0 0 14px;
+  font-weight:600;
+}
+.difficulty {
+  display:flex;
+  gap:5px;
+  background:#f2f3ee;
+  border-radius:9px;
+  padding:4px;
+}
+.difficulty button {
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  padding:10px 0;
+  border-radius:6px;
+  flex:1;
+  font-size:13px;
+}
+.difficulty button[aria-pressed=true] {
+  background:white;
+  box-shadow:0 2px 5px #26392e12;
+  color:var(--green);
+  font-weight:700;
+}
+.difficulty small {
+  display:block;
+  font:10px var(--mono);
+  margin-top:4px;
+  opacity:.7;
+}
+.primary {
+  width:100%;
+  border:0;
+  border-radius:9px;
+  padding:13px 16px;
+  background:var(--green);
+  color:white;
+  font-size:13px;
+  font-weight:650;
+  transition:background .2s;
+}
+.primary:hover {
+  background:#155d4a;
+}
+.new-game {
+  margin-top:15px;
+}
+.tools {
+  display:flex;
+  gap:7px;
+  margin-top:9px;
+}
+.tool {
+  border:1px solid var(--line);
+  color:var(--ink);
+  background:white;
+  border-radius:8px;
+  padding:10px 5px;
+  font-size:12px;
+  flex:1;
+}
+.tool:hover:not(:disabled) {
+  background:#f1f5ef;
+}
+.tool[aria-pressed=true] {
+  border-color:var(--green);
+  background:#e6f3eb;
+  color:var(--green);
+}
+.tip-button {
+  width:100%;
+  margin-top:9px;
+  background:#fbf7e9;
+  border-color:#ede5ca;
+  color:#8a6b2d;
+}
+.howto {
+  padding:0 4px;
+}
+.howto h2 {
+  font-size:13px;
+  margin:0 0 16px;
+}
+.step {
+  display:flex;
+  gap:12px;
+  margin-bottom:15px;
+  font-size:12px;
+  line-height:1.8;
+  color:var(--muted);
+}
+.step b {
+  font:11px var(--mono);
+  color:var(--green);
+  padding-top:4px;
+}
+.step strong {
+  font-weight:550;
+  color:var(--ink);
+}
+.best {
+  border-top:1px solid var(--line);
+  padding:17px 4px 0;
+  color:var(--muted);
+  font-size:12px;
+  display:flex;
+  justify-content:space-between;
+}
+.best span {
+  font-family:var(--mono);
+  color:var(--ink);
+}
+.game {
+  min-width:0;
+}
+.stats {
+  display:grid;
+  grid-template-columns:1.2fr 1fr 1fr;
+  gap:12px;
+  margin-bottom:15px;
+}
+.stat {
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:16px 20px;
+}
+.stat p {
+  font-size:11px;
+  color:var(--muted);
+  margin:0 0 8px;
+}
+.stat strong {
+  font:24px var(--mono);
+  color:var(--ink);
+}
+.stat small {
+  font:12px var(--mono);
+  color:#96a098;
+}
+.board-shell {
+  background:#142c2c;
+  border:1px solid #213b3a;
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 16px 35px #193c3012;
+}
+.board-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:0 2px 17px;
+  color:#99b6ae;
+  font:10px var(--mono);
+  letter-spacing:1px;
+}
+.signal {
+  display:flex;
+  gap:7px;
+  align-items:center;
+}
+.signal:before {
+  content:'';
+  width:6px;
+  height:6px;
+  background:#6be0af;
+  border-radius:50%;
+  box-shadow:0 0 9px #6be0af70;
+}
+.board {
+  display:grid;
+  grid-template-columns:repeat(var(--size),minmax(0,1fr));
+  gap:3px;
+  border-radius:8px;
+  overflow:hidden;
+}
+.cell {
+  position:relative;
+  aspect-ratio:1;
+  border:0;
+  border-radius:5px;
+  background:#1b3535;
+  padding:0;
+  color:#52716d;
+  min-width:0;
+  transition:background .2s,color .2s;
+  user-select:none;
+}
+.cell:hover {
+  background:#284845;
+}
+.cell:focus-visible {
+  outline:2px solid #edc57e;
+  outline-offset:-3px;
+  z-index:1;
+}
+.cell.connected {
+  color:#78e9ba;
+  background:#1d3e37;
+}
+.cell.connected:hover {
+  background:#265247;
+}
+.cell.server {
+  background:#3b4033;
+  color:#e8c47d;
+}
+.cell svg {
+  display:block;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.wires {
+  transition:transform .18s ease;
+  transform-origin:32px 32px;
+}
+.wire {
+  fill:none;
+  stroke:currentColor;
+  stroke-width:5.5;
+  stroke-linecap:round;
+}
+.cell.connected .wire {
+  filter:drop-shadow(0 0 3px #78e9ba30);
+}
+.node {
+  fill:currentColor;
+}
+.device-body {
+  fill:#1b3535;
+  stroke:currentColor;
+  stroke-width:2.5;
+}
+.connected .device-body {
+  fill:#1d3e37;
+}
+.server .device-body {
+  fill:#3b4033;
+}
+.lock-mark {
+  position:absolute;
+  right:4px;
+  bottom:3px;
+  color:#c9d7b9;
+  font-size:10px;
+  line-height:1;
+}
+.locked {
+  box-shadow:inset 0 0 0 1px #8fa98b88;
+}
+.hinted {
+  animation:hint 1s ease 2;
+}
+.board.won .cell {
+  background:#21483c;
+}
+.board-footer {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin:17px 2px 0;
+  color:#7e9b94;
+  font-size:10px;
+}
+.legend {
+  display:flex;
+  gap:13px;
+}
+.legend span {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.dot {
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#52716d;
+}
+.dot.on {
+  background:#78e9ba;
+}
+.dot.source {
+  background:#e8c47d;
+}
+.progress {
+  height:3px;
+  background:#dfe5dc;
+  border-radius:3px;
+  margin-top:20px;
+  overflow:hidden;
+}
+.progress span {
+  height:100%;
+  background:var(--green);
+  display:block;
+  transition:width .25s;
+  width:0;
+}
+.status {
+  font-size:12px;
+  line-height:1.8;
+  color:var(--muted);
+  margin:11px 0 0;
+  min-height:22px;
+}
+.win {
+  margin-top:15px;
+  padding:20px;
+  background:#e6f1e7;
+  border:1px solid #c9dfcc;
+  border-radius:12px;
+}
+.win[hidden] {
+  display:none;
+}
+.win h2 {
+  margin:0 0 6px;
+  font-size:19px;
+}
+.win p {
+  font-size:13px;
+  line-height:1.7;
+  margin:0;
+  color:#54745e;
+}
+.win button {
+  margin-top:14px;
+  width:auto;
+  padding:10px 22px;
+}
+footer {
+  max-width:1100px;
+  margin:16px auto 0;
+  padding:0 32px 25px;
+  text-align:right;
+  font:10px var(--mono);
+  letter-spacing:1px;
+  color:#94a095;
+}
+kbd {
+  font:10px var(--mono);
+  border:1px solid #d5dcd2;
+  border-radius:3px;
+  padding:1px 4px;
+  background:#fff;
+}
+@keyframes hint {
+  50% {
+    box-shadow:inset 0 0 0 3px #edc57e;
+    background:#4c5038;
+  }
+}
+@media(min-width:1000px) {
+  .board-shell {
+    padding:24px;
+  }
+  .board {
+    gap:4px;
+  }
+}
+@media(max-width:760px) {
+  header {
+    padding:18px 20px;
+  }
+  main {
+    padding:28px 18px 20px;
+  }
+  .intro {
+    margin-bottom:22px;
+  }
+  h1 {
+    font-size:31px;
+  }
+  .edition {
+    display:none;
+  }
+  .layout {
+    grid-template-columns:1fr;
+    gap:20px;
+  }
+  .sidebar {
+    display:contents;
+  }
+  .panel {
+    grid-row:2;
+    padding:16px;
+  }
+  .game {
+    grid-row:1;
+  }
+  .howto {
+    grid-row:3;
+  }
+  .best {
+    grid-row:4;
+  }
+  .stats {
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .stat {
+    padding:12px 14px;
+  }
+  .stat strong {
+    font-size:22px;
+  }
+  .board-shell {
+    padding:14px;
+  }
+  .board-top {
+    margin-bottom:13px;
+  }
+  .board-footer {
+    margin-top:13px;
+  }
+  .new-game {
+    margin-top:12px;
+  }
+  .howto {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:0 20px;
+  }
+  .howto h2 {
+    grid-column:1/-1;
+  }
+  .step {
+    margin-bottom:10px;
+  }
+  .best {
+    padding-top:15px;
+  }
+  footer {
+    text-align:center;
+    padding:0 20px 20px;
+    margin-top:0;
+  }
+  .board {
+    gap:2px;
+  }
+  .lock-mark {
+    font-size:8px;
+    right:2px;
+    bottom:2px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*:before,*:after {
+    animation:none!important;
+    transition:none!important;
+  }
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>Netwalk游戏</h1>
-            <p class="subtitle">旋转管道，连接所有设备到服务器</p>
-        </div>
-        
-        <div id="message" class="message"></div>
-        
-        <div class="game-container">
-            <div class="game-board">
-                <div class="controls">
-                    <button id="newGameBtn" class="btn">新游戏</button>
-                    <button id="checkBtn" class="btn btn-outline">检查连接</button>
-                    <button id="solveBtn" class="btn btn-outline">显示答案</button>
-                </div>
-                
-                <div id="board" class="board"></div>
-            </div>
-            
-            <div class="game-sidebar">
-                <div class="level-selector">
-                    <label for="levelSelect">游戏难度：</label>
-                    <select id="levelSelect">
-                        <option value="5">简单 (5x5)</option>
-                        <option value="7" selected>中等 (7x7)</option>
-                        <option value="9">困难 (9x9)</option>
-                        <option value="11">专家 (11x11)</option>
-                    </select>
-                </div>
-                
-                <div class="stats">
-                    <div class="stat-item">
-                        <span>当前关卡：</span>
-                        <span class="stat-value" id="currentLevel">7x7</span>
-                    </div>
-                    <div class="stat-item">
-                        <span>旋转次数：</span>
-                        <span class="stat-value" id="moveCount">0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span>已连接设备：</span>
-                        <span class="stat-value" id="connectedCount">0/0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span>游戏时间：</span>
-                        <span class="stat-value" id="gameTime">00:00</span>
-                    </div>
-                </div>
-                
-                <div class="instructions">
-                    <h3>游戏说明</h3>
-                    <ul>
-                        <li>点击管道可以将其旋转90度</li>
-                        <li>橙色圆形是服务器（起点）</li>
-                        <li>蓝色方形是客户端（需要连接的设备）</li>
-                        <li>将所有客户端连接到服务器即可过关</li>
-                        <li>绿色表示已成功连接</li>
-                        <li>尽量用最少的旋转次数完成挑战</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <script>
-        class NetwalkGame {
-            constructor() {
-                this.size = 7;
-                this.grid = [];
-                this.serverPos = null;
-                this.clientPos = [];
-                this.moveCount = 0;
-                this.startTime = Date.now();
-                this.timerInterval = null;
-                this.solvedGrid = null;
-                
-                this.pipeTypes = {
-                    STRAIGHT: 'straight',
-                    CORNER: 'corner',
-                    CROSS: 'cross',
-                    EMPTY: 'empty'
-                };
-                
-                this.initElements();
-                this.bindEvents();
-                this.newGame();
-            }
-            
-            initElements() {
-                this.boardEl = document.getElementById('board');
-                this.newGameBtn = document.getElementById('newGameBtn');
-                this.checkBtn = document.getElementById('checkBtn');
-                this.solveBtn = document.getElementById('solveBtn');
-                this.levelSelect = document.getElementById('levelSelect');
-                this.messageEl = document.getElementById('message');
-                
-                this.moveCountEl = document.getElementById('moveCount');
-                this.connectedCountEl = document.getElementById('connectedCount');
-                this.gameTimeEl = document.getElementById('gameTime');
-                this.currentLevelEl = document.getElementById('currentLevel');
-            }
-            
-            bindEvents() {
-                this.newGameBtn.addEventListener('click', () => this.newGame());
-                this.checkBtn.addEventListener('click', () => this.checkConnections());
-                this.solveBtn.addEventListener('click', () => this.showSolution());
-                this.levelSelect.addEventListener('change', (e) => {
-                    this.size = parseInt(e.target.value);
-                    this.newGame();
-                });
-            }
-            
-            newGame() {
-                this.moveCount = 0;
-                this.startTime = Date.now();
-                this.solvedGrid = null;
-                this.hideMessage();
-                this.generatePuzzle();
-                this.render();
-                this.updateStats();
-                this.startTimer();
-                this.currentLevelEl.textContent = `${this.size}x${this.size}`;
-            }
-            
-            startTimer() {
-                if (this.timerInterval) {
-                    clearInterval(this.timerInterval);
-                }
-                
-                this.timerInterval = setInterval(() => {
-                    this.updateTimer();
-                }, 1000);
-            }
-            
-            updateTimer() {
-                const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
-                const minutes = Math.floor(elapsed / 60);
-                const seconds = elapsed % 60;
-                this.gameTimeEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-            }
-            
-            generatePuzzle() {
-                this.grid = [];
-                this.serverPos = null;
-                this.clientPos = [];
-                
-                for (let y = 0; y < this.size; y++) {
-                    this.grid[y] = [];
-                    for (let x = 0; x < this.size; x++) {
-                        this.grid[y][x] = {
-                            type: this.pipeTypes.EMPTY,
-                            rotation: 0,
-                            connections: [false, false, false, false],
-                            isServer: false,
-                            isClient: false
-                        };
-                    }
-                }
-                
-                const center = Math.floor(this.size / 2);
-                this.addServer(center, center);
-                
-                const clientCount = Math.floor(this.size * 1.5);
-                this.addRandomClients(clientCount);
-                
-                this.generateMaze();
-                
-                this.solvedGrid = JSON.parse(JSON.stringify(this.grid));
-                
-                this.scramblePuzzle();
-            }
-            
-            addServer(x, y) {
-                this.serverPos = { x, y };
-                this.grid[y][x].isServer = true;
-                this.grid[y][x].type = this.pipeTypes.CROSS;
-                this.grid[y][x].connections = [true, true, true, true];
-            }
-            
-            addRandomClients(count) {
-                const positions = [];
-                for (let y = 0; y < this.size; y++) {
-                    for (let x = 0; x < this.size; x++) {
-                        if (!this.grid[y][x].isServer) {
-                            positions.push({ x, y });
-                        }
-                    }
-                }
-                
-                for (let i = 0; i < count && positions.length > 0; i++) {
-                    const idx = Math.floor(Math.random() * positions.length);
-                    const pos = positions.splice(idx, 1)[0];
-                    this.addClient(pos.x, pos.y);
-                }
-            }
-            
-            addClient(x, y) {
-                this.grid[y][x].isClient = true;
-                this.clientPos.push({ x, y });
-            }
-            
-            generateMaze() {
-                const visited = new Set();
-                const stack = [];
-                
-                if (this.serverPos) {
-                    stack.push(this.serverPos);
-                    visited.add(`${this.serverPos.x},${this.serverPos.y}`);
-                }
-                
-                while (stack.length > 0) {
-                    const current = stack[stack.length - 1];
-                    const neighbors = this.getUnvisitedNeighbors(current.x, current.y, visited);
-                    
-                    if (neighbors.length > 0) {
-                        const next = neighbors[Math.floor(Math.random() * neighbors.length)];
-                        this.connectNodes(current.x, current.y, next.x, next.y);
-                        visited.add(`${next.x},${next.y}`);
-                        stack.push(next);
-                    } else {
-                        stack.pop();
-                    }
-                }
-                
-                this.fillEmptyCells();
-            }
-            
-            getUnvisitedNeighbors(x, y, visited) {
-                const neighbors = [];
-                const directions = [
-                    { x: 0, y: -1, dir: 0 },
-                    { x: 1, y: 0, dir: 1 },
-                    { x: 0, y: 1, dir: 2 },
-                    { x: -1, y: 0, dir: 3 }
-                ];
-                
-                for (const d of directions) {
-                    const nx = x + d.x;
-                    const ny = y + d.y;
-                    if (nx >= 0 && nx < this.size && ny >= 0 && ny < this.size && !visited.has(`${nx},${ny}`)) {
-                        neighbors.push({ x: nx, y: ny, dir: d.dir, opposite: (d.dir + 2) % 4 });
-                    }
-                }
-                
-                return neighbors;
-            }
-            
-            connectNodes(x1, y1, x2, y2) {
-                const dx = x2 - x1;
-                const dy = y2 - y1;
-                
-                let dir1, dir2;
-                if (dx === 1) {
-                    dir1 = 1;
-                    dir2 = 3;
-                } else if (dx === -1) {
-                    dir1 = 3;
-                    dir2 = 1;
-                } else if (dy === 1) {
-                    dir1 = 2;
-                    dir2 = 0;
-                } else if (dy === -1) {
-                    dir1 = 0;
-                    dir2 = 2;
-                }
-                
-                this.grid[y1][x1].connections[dir1] = true;
-                this.grid[y2][x2].connections[dir2] = true;
-                
-                this.updatePipeType(this.grid[y1][x1]);
-                this.updatePipeType(this.grid[y2][x2]);
-            }
-            
-            updatePipeType(cell) {
-                const connCount = cell.connections.filter(c => c).length;
-                
-                if (connCount === 0) {
-                    cell.type = this.pipeTypes.EMPTY;
-                } else if (connCount === 1) {
-                    cell.connections = [true, true, true, true];
-                    cell.type = this.pipeTypes.CROSS;
-                } else if (connCount === 2) {
-                    if ((cell.connections[0] && cell.connections[2]) || (cell.connections[1] && cell.connections[3])) {
-                        cell.type = this.pipeTypes.STRAIGHT;
-                        cell.rotation = cell.connections[1] ? 90 : 0;
-                    } else {
-                        cell.type = this.pipeTypes.CORNER;
-                        if (cell.connections[0] && cell.connections[1]) cell.rotation = 0;
-                        else if (cell.connections[1] && cell.connections[2]) cell.rotation = 90;
-                        else if (cell.connections[2] && cell.connections[3]) cell.rotation = 180;
-                        else if (cell.connections[3] && cell.connections[0]) cell.rotation = 270;
-                    }
-                } else if (connCount === 3 || connCount === 4) {
-                    cell.connections = [true, true, true, true];
-                    cell.type = this.pipeTypes.CROSS;
-                    cell.rotation = 0;
-                }
-            }
-            
-            fillEmptyCells() {
-                for (let y = 0; y < this.size; y++) {
-                    for (let x = 0; x < this.size; x++) {
-                        const cell = this.grid[y][x];
-                        if (!cell.isServer && !cell.isClient && cell.type === this.pipeTypes.EMPTY) {
-                            const r = Math.random();
-                            if (r < 0.3) {
-                                cell.type = this.pipeTypes.STRAIGHT;
-                                cell.connections = [true, false, true, false];
-                                cell.rotation = Math.random() < 0.5 ? 0 : 90;
-                            } else if (r < 0.6) {
-                                cell.type = this.pipeTypes.CORNER;
-                                cell.connections = [true, true, false, false];
-                                cell.rotation = Math.floor(Math.random() * 4) * 90;
-                            } else {
-                                cell.type = this.pipeTypes.EMPTY;
-                                cell.connections = [false, false, false, false];
-                            }
-                        }
-                    }
-                }
-            }
-            
-            scramblePuzzle() {
-                for (let y = 0; y < this.size; y++) {
-                    for (let x = 0; x < this.size; x++) {
-                        const cell = this.grid[y][x];
-                        if (!cell.isServer) {
-                            const rotations = Math.floor(Math.random() * 4);
-                            for (let i = 0; i < rotations; i++) {
-                                this.rotateCell(x, y, false);
-                            }
-                        }
-                    }
-                }
-            }
-            
-            rotateCell(x, y, countMove = true) {
-                const cell = this.grid[y][x];
-                if (cell.isServer) return;
-                
-                cell.rotation = (cell.rotation + 90) % 360;
-                
-                if (cell.type === this.pipeTypes.STRAIGHT) {
-                    const temp = cell.connections[0];
-                    cell.connections[0] = cell.connections[1];
-                    cell.connections[1] = cell.connections[2];
-                    cell.connections[2] = cell.connections[3];
-                    cell.connections[3] = temp;
-                } else if (cell.type === this.pipeTypes.CORNER) {
-                    const temp = cell.connections[0];
-                    cell.connections[0] = cell.connections[3];
-                    cell.connections[3] = cell.connections[2];
-                    cell.connections[2] = cell.connections[1];
-                    cell.connections[1] = temp;
-                }
-                
-                if (countMove) {
-                    this.moveCount++;
-                    this.updateStats();
-                }
-            }
-            
-            checkConnections() {
-                if (!this.serverPos) return;
-                
-                const visited = new Set();
-                const connectedClients = new Set();
-                
-                const queue = [{ ...this.serverPos }];
-                visited.add(`${this.serverPos.x},${this.serverPos.y}`);
-                
-                while (queue.length > 0) {
-                    const current = queue.shift();
-                    
-                    if (this.grid[current.y][current.x].isClient) {
-                        connectedClients.add(`${current.x},${current.y}`);
-                    }
-                    
-                    const directions = [
-                        { x: 0, y: -1, dir: 0 },
-                        { x: 1, y: 0, dir: 1 },
-                        { x: 0, y: 1, dir: 2 },
-                        { x: -1, y: 0, dir: 3 }
-                    ];
-                    
-                    for (const d of directions) {
-                        const nx = current.x + d.x;
-                        const ny = current.y + d.y;
-                        
-                        if (nx >= 0 && nx < this.size && ny >= 0 && ny < this.size &&
-                            !visited.has(`${nx},${ny}`)) {
-                            
-                            const currentCell = this.grid[current.y][current.x];
-                            const nextCell = this.grid[ny][nx];
-                            
-                            if (currentCell.connections[d.dir] && nextCell.connections[(d.dir + 2) % 4]) {
-                                visited.add(`${nx},${ny}`);
-                                queue.push({ x: nx, y: ny });
-                            }
-                        }
-                    }
-                }
-                
-                this.highlightConnections(visited);
-                this.updateConnectedCount(connectedClients.size);
-                
-                if (connectedClients.size === this.clientPos.length) {
-                    this.showSuccess();
-                }
-            }
-            
-            highlightConnections(connectedCells) {
-                for (let y = 0; y < this.size; y++) {
-                    for (let x = 0; x < this.size; x++) {
-                        const isConnected = connectedCells.has(`${x},${y}`);
-                        this.grid[y][x].isConnected = isConnected;
-                    }
-                }
-                this.render();
-            }
-            
-            updateStats() {
-                this.moveCountEl.textContent = this.moveCount;
-                this.checkConnections();
-            }
-            
-            updateConnectedCount(connected) {
-                this.connectedCountEl.textContent = `${connected}/${this.clientPos.length}`;
-            }
-            
-            showSolution() {
-                if (this.solvedGrid) {
-                    this.grid = JSON.parse(JSON.stringify(this.solvedGrid));
-                    this.render();
-                    this.checkConnections();
-                    this.showMessage('已显示答案！', 'info');
-                }
-            }
-            
-            showSuccess() {
-                if (this.timerInterval) {
-                    clearInterval(this.timerInterval);
-                    this.timerInterval = null;
-                }
-                
-                const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
-                const minutes = Math.floor(elapsed / 60);
-                const seconds = elapsed % 60;
-                const timeStr = `${minutes}分${seconds}秒`;
-                
-                this.showMessage(`🎉 恭喜过关！用时${timeStr}，旋转${this.moveCount}次`, 'success');
-            }
-            
-            showMessage(text, type) {
-                this.messageEl.textContent = text;
-                this.messageEl.className = `message ${type}`;
-            }
-            
-            hideMessage() {
-                this.messageEl.style.display = 'none';
-            }
-            
-            render() {
-                this.boardEl.innerHTML = '';
-                this.boardEl.style.gridTemplateColumns = `repeat(${this.size}, 1fr)`;
-                
-                for (let y = 0; y < this.size; y++) {
-                    for (let x = 0; x < this.size; x++) {
-                        const cell = this.grid[y][x];
-                        const cellEl = document.createElement('div');
-                        cellEl.className = 'cell';
-                        cellEl.dataset.x = x;
-                        cellEl.dataset.y = y;
-                        
-                        if (cell.isConnected) {
-                            cellEl.classList.add('connected');
-                        }
-                        if (cell.isServer) {
-                            cellEl.classList.add('server');
-                        }
-                        
-                        if (cell.isServer) {
-                            const serverIcon = document.createElement('div');
-                            serverIcon.className = 'server-icon';
-                            serverIcon.textContent = 'S';
-                            cellEl.appendChild(serverIcon);
-                        } else if (cell.isClient) {
-                            const clientIcon = document.createElement('div');
-                            clientIcon.className = 'client-icon';
-                            clientIcon.textContent = 'C';
-                            if (cell.isConnected) {
-                                clientIcon.classList.add('connected');
-                            }
-                            cellEl.appendChild(clientIcon);
-                        } else if (cell.type !== this.pipeTypes.EMPTY) {
-                            const pipeEl = this.createPipeElement(cell);
-                            cellEl.appendChild(pipeEl);
-                        }
-                        
-                        cellEl.addEventListener('click', () => {
-                            this.rotateCell(x, y);
-                            this.render();
-                            this.checkConnections();
-                        });
-                        
-                        this.boardEl.appendChild(cellEl);
-                    }
-                }
-            }
-            
-            createPipeElement(cell) {
-                const pipe = document.createElement('div');
-                pipe.className = 'pipe';
-                pipe.style.transform = `rotate(${cell.rotation}deg)`;
-                
-                if (cell.type === this.pipeTypes.STRAIGHT) {
-                    if (cell.connections[0] && cell.connections[2]) {
-                        const line1 = document.createElement('div');
-                        line1.className = `pipe-line vertical ${cell.isConnected ? 'active' : ''}`;
-                        pipe.appendChild(line1);
-                    }
-                    if (cell.connections[1] && cell.connections[3]) {
-                        const line2 = document.createElement('div');
-                        line2.className = `pipe-line horizontal ${cell.isConnected ? 'active' : ''}`;
-                        pipe.appendChild(line2);
-                    }
-                } else if (cell.type === this.pipeTypes.CORNER) {
-                    if (cell.connections[0]) {
-                        const line1 = document.createElement('div');
-                        line1.className = `pipe-line vertical ${cell.isConnected ? 'active' : ''}`;
-                        pipe.appendChild(line1);
-                    }
-                    if (cell.connections[1]) {
-                        const line2 = document.createElement('div');
-                        line2.className = `pipe-line horizontal right ${cell.isConnected ? 'active' : ''}`;
-                        pipe.appendChild(line2);
-                    }
-                    if (cell.connections[2]) {
-                        const line3 = document.createElement('div');
-                        line3.className = `pipe-line vertical bottom ${cell.isConnected ? 'active' : ''}`;
-                        pipe.appendChild(line3);
-                    }
-                    if (cell.connections[3]) {
-                        const line4 = document.createElement('div');
-                        line4.className = `pipe-line horizontal ${cell.isConnected ? 'active' : ''}`;
-                        pipe.appendChild(line4);
-                    }
-                } else if (cell.type === this.pipeTypes.CROSS) {
-                    const line1 = document.createElement('div');
-                    line1.className = `pipe-line vertical ${cell.isConnected ? 'active' : ''}`;
-                    pipe.appendChild(line1);
-                    const line2 = document.createElement('div');
-                    line2.className = `pipe-line horizontal ${cell.isConnected ? 'active' : ''}`;
-                    pipe.appendChild(line2);
-                }
-                
-                return pipe;
-            }
-        }
-        
-        document.addEventListener('DOMContentLoaded', () => {
-            new NetwalkGame();
-        });
-    </script>
+<header>
+<div class="brand">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+<path d="M5 5h7v14h7M12 12h7"/>
+<circle cx="5" cy="5" r="2.5" fill="var(--paper)"/>
+<circle cx="19" cy="12" r="2.5" fill="var(--paper)"/>
+<circle cx="19" cy="19" r="2.5" fill="var(--paper)"/>
+</svg>NETWALK</div>
+<a href="index.html">← 返回工具集</a>
+</header>
+<main>
+<section class="intro">
+<div>
+<p class="eyebrow">A LITTLE CONNECTION GOES A LONG WAY</p>
+<h1>转个方向，<span>点亮网络。</span>
+</h1>
+<p class="subtitle">让每一段线路相连，让每一台终端亮起。慢慢来，信号就在路上。</p>
+</div>
+<span class="edition">LOGIC PUZZLE / 01</span>
+</section>
+<div class="layout">
+<aside class="sidebar">
+<section class="panel" aria-label="游戏控制">
+<p class="label">选择挑战</p>
+<div class="difficulty" role="group" aria-label="难度，切换将开始新局">
+<button data-size="5" aria-pressed="true">入门<small>5 × 5</small>
+</button>
+<button data-size="7" aria-pressed="false">进阶<small>7 × 7</small>
+</button>
+<button data-size="9" aria-pressed="false">挑战<small>9 × 9</small>
+</button>
+</div>
+<button class="primary new-game" id="newGame">↻ &nbsp; 换一张网络</button>
+<div class="tools">
+<button class="tool" id="undo" disabled>↶ 撤销</button>
+<button class="tool" id="restart">重来</button>
+<button class="tool" id="lockMode" aria-pressed="false">锁定模式</button>
+</div>
+<button class="tool tip-button" id="hint">✧ &nbsp; 提示一步</button>
+</section>
+<section class="howto">
+<h2>小小的连接指南</h2>
+<div class="step">
+<b>01</b>
+<span>
+<strong>点击旋转</strong>
+<br>每次顺时针转 90°。按住 Shift 点击可反向旋转。</span>
+</div>
+<div class="step">
+<b>02</b>
+<span>
+<strong>从金色服务器出发</strong>
+<br>接通的线路变绿。连接全部格子，且不留下悬空接口，即可完成。</span>
+</div>
+<div class="step">
+<b>03</b>
+<span>
+<strong>确定了，就锁住</strong>
+<br>右键锁定线路；手机可先开启「锁定模式」再点格子。</span>
+</div>
+<div class="step">
+<b>04</b>
+<span>
+<strong>也可以用键盘</strong>
+<br>方向键移动，空格旋转，<kbd>L</kbd> 锁定。</span>
+</div>
+</section>
+<div class="best">此难度最佳用时 <span id="best">--:--</span>
+</div>
+</aside>
+<section class="game" aria-label="NetWalk 棋盘">
+<div class="stats">
+<div class="stat">
+<p>已连接终端</p>
+<strong id="devices">0</strong>
+<small id="totalDevices"> / 0</small>
+</div>
+<div class="stat">
+<p>旋转次数</p>
+<strong id="moves">0</strong>
+</div>
+<div class="stat">
+<p>本局用时</p>
+<strong id="time">00:00</strong>
+</div>
+</div>
+<div class="board-shell">
+<div class="board-top">
+<span class="signal" id="networkState">等待接入</span>
+<span id="boardSize">NETWORK / 5 × 5</span>
+</div>
+<div id="board" class="board" role="group" aria-label="线路棋盘，方向键移动，空格旋转，L 锁定">
+</div>
+<div class="board-footer">
+<div class="legend">
+<span>
+<i class="dot source">
+</i>服务器</span>
+<span>
+<i class="dot on">
+</i>已通电</span>
+<span>
+<i class="dot">
+</i>未连接</span>
+</div>
+<span id="nodeCount">01 / 25 节点</span>
+</div>
+</div>
+<div class="progress" role="progressbar" aria-label="网络连接进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+<span id="progressFill">
+</span>
+</div>
+<p class="status" id="status" role="status">点击任意线路，开始连接。边缘不会绕回另一侧。</p>
+<div class="win" id="win" hidden>
+<h2>网络已点亮。</h2>
+<p id="winText">
+</p>
+<button class="primary" id="playAgain">再接通一张网络 →</button>
+</div>
+</section>
+</div>
+</main>
+<footer>DISCONNECT THE NOISE. CONNECT THE DOTS.</footer>
+<script src="netwalk.js">
+</script>
 </body>
 </html>
