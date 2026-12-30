@@ -253,7 +253,14 @@
         .modal-preview {
             border-top: 1px solid #f0f0f0; flex-shrink: 0;
             padding: 14px 22px; background: #fafafa;
+            max-height: 55vh; max-height: 55dvh; overflow-y: auto;
         }
+        .modal { height: min(760px, 85vh); height: min(760px, 85dvh); }
+        .modal-preview .prompt-model { margin-left: 0; }
+        .modal-preview .prompt-draft { min-height: 110px; }
+        .modal-preview .preview-tags { max-height: 80px; overflow-y: auto; }
+        .modal-preview .preview-text { max-height: 90px; overflow-y: auto; }
+        .btn-preview:disabled { opacity: .5; cursor: default; }
         .preview-label { font-size: 12px; color: #9ca3af; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
         .preview-count { color: var(--primary); font-weight: 600; }
 
@@ -280,7 +287,7 @@
         }
 
         .preview-actions {
-            display: flex; gap: 8px;
+            display: flex; gap: 8px; flex-wrap: wrap;
         }
         .btn-preview {
             padding: 7px 16px; border: none; border-radius: 8px;
@@ -531,7 +538,22 @@
                     <div class="kw-grid" id="kwGrid"></div>
                 </div>
             </div>
-            <div class="modal-preview" id="kwPreview"></div>
+            <div class="modal-preview">
+                <div id="kwPreview"></div>
+                <input type="hidden" id="kwPrompt">
+                <div class="prompt-tools" role="group" aria-label="已选关键词 AI 助手">
+                    <button class="prompt-tool" data-prompt-action="optimize" data-target="kwPrompt">✧ 优化关键词</button>
+                    <button class="prompt-tool" data-prompt-action="expand" data-target="kwPrompt">＋ 拓展关键词</button>
+                    <button class="prompt-tool hidden" data-prompt-action="cancel" data-target="kwPrompt">取消</button>
+                    <span class="prompt-model">仅处理已选关键词</span>
+                </div>
+                <p class="prompt-status" id="kwPromptStatus" role="status"></p>
+                <div class="prompt-suggestion hidden" id="kwPromptSuggestion">
+                    <h3>关键词优化建议 · 可编辑后合并</h3>
+                    <textarea class="form-textarea prompt-draft" id="kwPromptDraft" aria-label="关键词 AI 优化建议"></textarea>
+                    <div class="result-actions"><button class="btn-action primary" data-prompt-action="merge" data-target="kwPrompt">合并进输入框</button><button class="btn-action" data-prompt-action="dismiss" data-target="kwPrompt">关闭建议</button></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -680,13 +702,22 @@
 
         function renderPreview() {
             const preview = document.getElementById('kwPreview');
+            const keywordInput = document.getElementById('kwPrompt');
+            const keywordText = selectedKeywords.join(', ');
+            if (keywordInput.value !== keywordText) {
+                keywordInput.value = keywordText;
+                keywordInput.dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('kwPromptSuggestion').classList.add('hidden');
+                document.getElementById('kwPromptDraft').value = '';
+                document.getElementById('kwPromptStatus').textContent = '';
+            }
             if (selectedKeywords.length === 0) {
                 preview.innerHTML = `
                     <div class="preview-label"><span>📝 已选关键词</span> <span class="preview-count">0</span></div>
                     <div class="preview-tags"><div class="preview-empty">尚未选择关键词，点击上方标签即可添加</div></div>
-                    <div style="display:flex;gap:8px;">
+                    <div class="preview-actions">
                         <button class="btn-preview btn-preview-outline" onclick="copyPrompt()">📋 一键复制</button>
-                        <button class="btn-preview btn-preview-primary" onclick="fillPrompt()" disabled style="opacity:0.5">✏️ 填入输入框</button>
+                        <button class="btn-preview btn-preview-primary" onclick="fillPrompt()" disabled>合并已选关键词</button>
                     </div>`;
                 return;
             }
@@ -702,9 +733,9 @@
                     `).join('')}
                 </div>
                 <div class="preview-text">${escapeHtml(promptText)}</div>
-                <div style="display:flex;gap:8px;">
+                <div class="preview-actions">
                     <button class="btn-preview btn-preview-outline" onclick="copyPrompt()">📋 一键复制</button>
-                    <button class="btn-preview btn-preview-primary" onclick="fillPrompt()">✏️ 填入输入框</button>
+                    <button class="btn-preview btn-preview-primary" onclick="fillPrompt()">合并已选关键词</button>
                 </div>`;
 
             // Remove on click
@@ -745,6 +776,13 @@
         }
 
         function openKwModal(textareaId) {
+            if (targetTextarea && targetTextarea.id !== textareaId) {
+                closeKwModal();
+                document.getElementById('kwPrompt').dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('kwPromptSuggestion').classList.add('hidden');
+                document.getElementById('kwPromptDraft').value = '';
+                document.getElementById('kwPromptStatus').textContent = '';
+            }
             targetTextarea = document.getElementById(textareaId);
             document.getElementById('kwModal').classList.remove('hidden');
             activeKwCategory = 'style';
@@ -754,27 +792,33 @@
         }
 
         function closeKwModal() {
+            const state = promptAssistants.get('kwPrompt');
+            if (state.controller) {
+                state.controller.abort(); state.controller = null; setPromptBusy('kwPrompt', false);
+                state.status.textContent = '已取消，已选关键词保持不变。';
+            }
             document.getElementById('kwModal').classList.add('hidden');
+        }
+
+        function mergeIntoTarget(text) {
+            if (!targetTextarea || !text.trim()) return;
+            const current = targetTextarea.value;
+            targetTextarea.value = current.trim() ? current + '\n\n' + text.trim() : text.trim();
+            targetTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+            closeKwModal();
+            targetTextarea.focus();
+            showToast('已合并进输入框，原文已保留', 'success');
         }
 
         function fillPrompt() {
             if (!targetTextarea || selectedKeywords.length === 0) return;
-            const promptText = selectedKeywords.join(', ');
-            const current = targetTextarea.value.trim();
-            if (current) {
-                targetTextarea.value = current + ', ' + promptText;
-            } else {
-                targetTextarea.value = promptText;
-            }
-            closeKwModal();
-            showToast('Prompt 已填入输入框', 'success');
+            mergeIntoTarget(selectedKeywords.join(', '));
         }
 
         function copyPrompt() {
             if (selectedKeywords.length === 0) return;
             const promptText = selectedKeywords.join(', ');
-            navigator.clipboard.writeText(promptText);
-            showToast('Prompt 已复制到剪贴板', 'success');
+            copyPromptText(promptText);
         }
 
         window.copyPrompt = copyPrompt;
@@ -828,7 +872,7 @@
         updateApiStatus();
 
         // Suggestions stay in memory; existing key, favorites and history caches are untouched.
-        const promptAssistants = new Map(['prompt', 'editPrompt'].map(id => [id, {
+        const promptAssistants = new Map(['prompt', 'editPrompt', 'kwPrompt'].map(id => [id, {
             input: document.getElementById(id),
             status: document.getElementById(`${id}Status`),
             panel: document.getElementById(`${id}Suggestion`),
@@ -855,11 +899,11 @@
             const state = promptAssistants.get(id);
             if (!state || state.controller) return;
             const apiKey = apiKeyInput.value.trim();
-            if (!apiKey) { showToast('请先填写 API Key', 'error'); apiSettings.open = true; apiKeyInput.focus(); return; }
+            if (!apiKey) { if (id === 'kwPrompt') closeKwModal(); showToast('请先填写 API Key', 'error'); apiSettings.open = true; apiKeyInput.focus(); return; }
             const source = state.input.value;
-            if (!source.trim()) { showToast('请先写下需要优化的想法', 'error'); state.input.focus(); return; }
+            if (!source.trim()) { showToast(id === 'kwPrompt' ? '请先选择关键词' : '请先写下需要优化的想法', 'error'); if (id !== 'kwPrompt') state.input.focus(); return; }
             const output = getOutputSettings();
-            const isEdit = id === 'editPrompt';
+            const isEdit = id === 'editPrompt' || (id === 'kwPrompt' && targetTextarea?.id === 'editPrompt');
             const controller = new AbortController();
             state.controller = controller;
             state.source = source; state.sourceRevision = state.revision;
@@ -900,7 +944,12 @@
                 const text = (typeof content === 'string' ? content : Array.isArray(content) ? content.filter(part => part.type === 'text' && typeof part.text === 'string').map(part => part.text).join('\n') : '').trim();
                 if (!text) throw new Error('文本模型没有返回有效建议，请重试');
                 state.draft.value = text; state.panel.classList.remove('hidden');
-                state.status.textContent = promptSourceUnchanged(state) ? '建议已生成，确认后点击“采用建议”。' : '原文已变更，建议仅供参考；请重新优化后再采用。';
+                if (!promptSourceUnchanged(state) && id === 'kwPrompt') {
+                    state.panel.classList.add('hidden'); state.draft.value = '';
+                    state.status.textContent = '已选关键词已变更，请重新优化。';
+                } else {
+                    state.status.textContent = promptSourceUnchanged(state) ? (id === 'kwPrompt' ? '建议已生成，可编辑后合并进输入框。' : '建议已生成，确认后点击“采用建议”。') : '原文已变更，建议仅供参考；请重新优化后再采用。';
+                }
             } catch (err) {
                 if (state.controller !== controller) return;
                 state.status.textContent = timedOut ? '等待超时，原文已保留。可延长等待时限后重试。' : '优化失败，原文已保留。';
@@ -922,6 +971,12 @@
                     state.status.textContent = '已取消，原文已保留。'; return;
                 }
                 if (action === 'dismiss') { state.panel.classList.add('hidden'); state.draft.value = ''; state.status.textContent = ''; return; }
+                if (action === 'merge') {
+                    if (!promptSourceUnchanged(state)) { state.status.textContent = '已选关键词已变更，请重新优化后再合并。'; return; }
+                    const text = state.draft.value.trim();
+                    if (!text) { showToast('建议内容不能为空', 'error'); state.draft.focus(); return; }
+                    mergeIntoTarget(text); return;
+                }
                 if (action === 'apply') {
                     if (!promptSourceUnchanged(state)) { state.status.textContent = '原文已变更，为保留你的编辑，请重新优化后再采用。'; return; }
                     const text = state.draft.value.trim();
@@ -1140,17 +1195,20 @@
 
         function renderResult(url, prompt) {
             resultContainer.innerHTML = `
-                <img class="result-image" src="${url}" alt="生成结果">
+                <img class="result-image" src="${escapeHtml(url).replace(/"/g, '&quot;')}" alt="生成结果">
                 <div class="result-actions">
-                    <button class="btn-action primary" onclick="window.open('${url}', '_blank')">🔗 新窗口打开</button>
+                    <button class="btn-action primary" id="btnOpenResult">🔗 新窗口打开</button>
                     <button class="btn-action" id="btnDownload">💾 下载</button>
                     <button class="btn-action" id="btnCopyPrompt">📋 复制提示词</button>
                 </div>`;
+            document.getElementById('btnOpenResult').addEventListener('click', () => window.open(url, '_blank', 'noopener'));
             document.getElementById('btnDownload').addEventListener('click', () => downloadImage(url));
-            document.getElementById('btnCopyPrompt').addEventListener('click', () => {
-                navigator.clipboard.writeText(prompt);
-                showToast('提示词已复制', 'success');
-            });
+            document.getElementById('btnCopyPrompt').addEventListener('click', () => copyPromptText(prompt));
+        }
+
+        async function copyPromptText(text) {
+            try { await navigator.clipboard.writeText(text); showToast('提示词已复制', 'success'); }
+            catch { showToast('复制失败，请允许剪贴板访问或手动复制提示词', 'error'); }
         }
 
         function downloadImage(url) {
@@ -1162,7 +1220,7 @@
         }
 
         function addToHistory(url, prompt, size, mode) {
-            const nextHistory = [{ url, prompt: prompt.slice(0, 100), size, mode, time: new Date().toLocaleString('zh-CN') }, ...history].slice(0, 20);
+            const nextHistory = [{ url, prompt, size, mode, time: new Date().toLocaleString('zh-CN') }, ...history].slice(0, 20);
             try { localStorage.setItem('ai_img_history', JSON.stringify(nextHistory)); }
             catch { showToast('图片已生成，但历史记录保存失败。旧记录已保留，请及时下载当前图片。', 'info'); return false; }
             history = nextHistory;
@@ -1186,17 +1244,15 @@
 
         window.viewHistory = function(index) {
             const item = history[index];
-            resultContainer.innerHTML = `
-                <img class="result-image" src="${item.url}" alt="历史记录">
-                <div class="result-actions">
-                    <button class="btn-action primary" onclick="window.open('${item.url}', '_blank')">🔗 新窗口打开</button>
-                    <button class="btn-action" onclick="downloadImage('${item.url}')">💾 下载</button>
-                </div>
-                <p style="margin-top:10px;font-size:12px;color:#6b7280;text-align:left;width:100%;">
+            renderResult(item.url, item.prompt);
+            resultContainer.querySelector('.result-image').alt = '历史记录';
+            const details = document.createElement('p');
+            details.style.cssText = 'margin-top:10px;font-size:12px;color:#6b7280;text-align:left;width:100%;white-space:pre-wrap;';
+            details.innerHTML = `
                     <strong>提示词：</strong>${escapeHtml(item.prompt)}<br>
-                    <strong>尺寸：</strong>${item.size} | <strong>模式：</strong>${item.mode === 'text2img' ? '文生图' : '图生图'}<br>
-                    <strong>时间：</strong>${item.time}
-                </p>`;
+                    <strong>尺寸：</strong>${escapeHtml(item.size)} | <strong>模式：</strong>${item.mode === 'text2img' ? '文生图' : '图生图'}<br>
+                    <strong>时间：</strong>${escapeHtml(item.time)}`;
+            resultContainer.appendChild(details);
         };
 
         window.deleteHistory = function(index) { history.splice(index, 1); localStorage.setItem('ai_img_history', JSON.stringify(history)); renderHistory(); showToast('已删除', 'info'); };
